@@ -1,4 +1,4 @@
-import { ref, computed, reactive, watchEffect, onUnmounted, ComputedRef, Ref } from 'vue'
+import { ref, computed, reactive, watchEffect, onUnmounted, nextTick, ComputedRef, Ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { useRoute, RouteLocationNormalized, NavigationGuardNext } from 'vue-router'
 import { remove } from 'lodash-es'
@@ -25,6 +25,7 @@ import {
 import tabDropdownInit, { TabDropdownParams } from './tab-dropdown'
 import tabScrollInit, { TabScrollParams } from './tab-scroll'
 import tabDragInit, { TabDragParams } from './tab-drag'
+import tabContextMenuInit, { TabContextMenuParams } from './tab-context-menu'
 
 export interface Tab {
   name: ComputedRef<string> | string
@@ -32,7 +33,7 @@ export interface Tab {
   fullPath: string
 }
 
-export interface TabListParams extends TabScrollParams, Pick<TabDragParams, 'dragRef' | 'dragStart' | 'dragEnd'> {
+export interface TabListParams extends TabScrollParams, Pick<TabDragParams, 'dragRef' | 'dragStart' | 'dragEnd'>, TabContextMenuParams {
   notAddTabPath: string[]
   tabs: Tab[]
   tabActive: ComputedRef<string>
@@ -41,6 +42,9 @@ export interface TabListParams extends TabScrollParams, Pick<TabDragParams, 'dra
   close: Close
   closeAll: (eventID?: symbol) => void
   closeOther: () => void
+  closeOtherByTab: (tab: Tab) => Promise<any>
+  refresh: (tab: Tab) => Promise<void>
+  tabRefreshKey: Record<string, number>
   keepAliveExclude: Ref<string[]>
   dropdown: TabDropdownParams
 }
@@ -57,6 +61,9 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
   // keep-alive exclude 属性，用于清除已关闭页面的缓存
   const keepAliveExclude: Ref<string[]> = ref([])
   const excludeSet: Set<string> = new Set()
+
+  // 用于强制刷新页签组件的 key 映射
+  const tabRefreshKey = reactive<Record<string, number>>({})
 
   const addExclude = (path: string) => {
     const componentName = getRouteComponentName(path)
@@ -199,6 +206,41 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
     })
   }
 
+  const closeOtherByTab = (targetTab: Tab) => {
+    const otherTabList = tabs.filter(t => t !== targetTab)
+    const otherTabPathList = otherTabList.map(({ path }) => path)
+
+    return closeBatch([...otherTabList], closedTab => {
+      remove(tabs, closedTab)
+    }).then(() => {
+      otherTabPathList.forEach(addExclude)
+      if (tabActive.value !== targetTab.path) {
+        router.push(targetTab.fullPath)
+      }
+    })
+  }
+
+  const refresh = async (tab: Tab) => {
+    if (tabActive.value !== tab.path) {
+      await router.push(tab.fullPath)
+    }
+
+    const componentName = getRouteComponentName(tab.path)
+    if (componentName) {
+      excludeSet.add(componentName)
+      keepAliveExclude.value = Array.from(excludeSet)
+    }
+
+    tabRefreshKey[tab.path] = (tabRefreshKey[tab.path] || 0) + 1
+
+    await nextTick()
+
+    if (componentName) {
+      excludeSet.delete(componentName)
+      keepAliveExclude.value = Array.from(excludeSet)
+    }
+  }
+
   const tabReplace = (to: RouteLocationNormalized, toNext: (p?: any) => void) => {
     const [prevTab] = tabs
     if (!prevTab) {
@@ -270,6 +312,7 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
   const dropdown = tabDropdownInit({ tabs, tabChange, close })
   const drag = tabDragInit()
   const scroll = tabScrollInit(multi, tabActive, drag)
+  const contextMenu = tabContextMenuInit({ close, closeOtherByTab, refresh })
 
   eventBusInit(closeAll)
 
@@ -282,8 +325,12 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
     close,
     closeAll,
     closeOther,
+    closeOtherByTab,
+    refresh,
+    tabRefreshKey,
     keepAliveExclude,
     dropdown,
+    ...contextMenu,
     ...drag,
     ...scroll
   }

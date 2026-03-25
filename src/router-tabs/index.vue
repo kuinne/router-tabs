@@ -18,6 +18,7 @@
                 :key="tab.path"
                 :class="['tab-item', { active: tab.path === tabActive }]"
                 @click="tabChange(tab)"
+                @contextmenu.prevent="openContextMenu($event, tab)"
               >
                 <span class="tab-item-name">{{ tab.name }}</span>
                 <close-outlined class="tab-item-close" @click.stop="close(tab.path)" />
@@ -89,6 +90,30 @@
       </div>
     </div>
 
+    <!-- 页签右键菜单 -->
+    <template v-if="contextMenu.visible">
+      <div class="tab-context-menu-backdrop" @click="hideContextMenu" @contextmenu.prevent="hideContextMenu" />
+      <ul class="tab-context-menu" :style="{ left: contextMenu.x + 'px', top: contextMenu.y + 'px' }">
+        <li class="tab-context-menu-item" @click="handleContextRefresh">
+          <reload-outlined />
+          <span>刷新</span>
+        </li>
+        <li class="tab-context-menu-divider" />
+        <li class="tab-context-menu-item" @click="handleContextClose">
+          <close-outlined />
+          <span>关闭当前</span>
+        </li>
+        <li
+          class="tab-context-menu-item"
+          :class="{ disabled: tabs.length <= 1 }"
+          @click="tabs.length > 1 && handleContextCloseOther()"
+        >
+          <minus-circle-outlined />
+          <span>关闭其他</span>
+        </li>
+      </ul>
+    </template>
+
     <!-- 内容区域 -->
     <div class="router-tabs__body">
       <div class="router-tab-pane">
@@ -99,7 +124,7 @@
             <router-view>
               <template #default="{ Component, route }">
                 <keep-alive :max="CACHE_MAX_LENGTH" :exclude="keepAliveExclude">
-                  <component :is="Component" :key="route.path" />
+                  <component :is="Component" :key="tabRefreshKey[route.path] ? `${route.path}-${tabRefreshKey[route.path]}` : route.path" />
                 </keep-alive>
 
                 <!-- iframe 页面叠加渲染 -->
@@ -134,7 +159,8 @@ import {
   CloseCircleOutlined,
   MinusCircleOutlined,
   FullscreenOutlined,
-  FullscreenExitOutlined
+  FullscreenExitOutlined,
+  ReloadOutlined
 } from '@ant-design/icons-vue'
 import Crumb from './components/Crumb.vue'
 import Frame from './Frame.vue'
@@ -161,7 +187,8 @@ export default defineComponent({
     CloseCircleOutlined,
     MinusCircleOutlined,
     FullscreenOutlined,
-    FullscreenExitOutlined
+    FullscreenExitOutlined,
+    ReloadOutlined
   },
   props: {
     multi: { type: Boolean, default: true },
@@ -417,5 +444,52 @@ export default defineComponent({
   position: absolute;
   inset: 0;
   background: #fff;
+}
+
+/* 右键菜单 */
+.tab-context-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+}
+
+.tab-context-menu {
+  position: fixed;
+  z-index: 1000;
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  min-width: 140px;
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12);
+}
+
+.tab-context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tab-context-menu-item:hover:not(.disabled) {
+  background: #f5f5f5;
+  color: rgba(0, 0, 0, 0.88);
+}
+
+.tab-context-menu-item.disabled {
+  color: rgba(0, 0, 0, 0.25);
+  cursor: not-allowed;
+}
+
+.tab-context-menu-divider {
+  height: 1px;
+  background: #f0f0f0;
+  margin: 4px 0;
 }
 </style>

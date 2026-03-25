@@ -1,5 +1,30 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import Layout from '@/layout/index.vue'
+import { menuTree, type MenuItem } from '@/menu-data'
+
+const pageModules = import.meta.glob('@/pages/*.vue')
+
+function getPageComponent(componentName: string) {
+  const key = `/src/pages/${componentName}.vue`
+  return pageModules[key]
+}
+
+function buildRoutesFromMenu(items: MenuItem[]): RouteRecordRaw[] {
+  const routes: RouteRecordRaw[] = []
+  for (const item of items) {
+    if (item.path && item.component) {
+      routes.push({
+        path: item.path.replace(/^\//, ''),
+        component: getPageComponent(item.component),
+        meta: { _componentName: item.component }
+      })
+    }
+    if (item.children) {
+      routes.push(...buildRoutesFromMenu(item.children))
+    }
+  }
+  return routes
+}
 
 const router = createRouter({
   history: createWebHistory(),
@@ -13,51 +38,7 @@ const router = createRouter({
           component: () => import('@/pages/Home.vue'),
           meta: { _componentName: 'Home' }
         },
-        {
-          path: 'dashboard',
-          component: () => import('@/pages/Dashboard.vue'),
-          meta: { _componentName: 'Dashboard' }
-        },
-        {
-          path: 'user/list',
-          component: () => import('@/pages/UserList.vue'),
-          meta: { _componentName: 'UserList' }
-        },
-        {
-          path: 'user/detail',
-          component: () => import('@/pages/UserDetail.vue'),
-          meta: { _componentName: 'UserDetail' }
-        },
-        {
-          path: 'order/list',
-          component: () => import('@/pages/OrderList.vue'),
-          meta: { _componentName: 'OrderList' }
-        },
-        {
-          path: 'products',
-          component: () => import('@/pages/Products.vue'),
-          meta: { _componentName: 'Products' }
-        },
-        {
-          path: 'demo/guard',
-          component: () => import('@/pages/GuardDemo.vue'),
-          meta: { _componentName: 'GuardDemo' }
-        },
-        {
-          path: 'demo/close',
-          component: () => import('@/pages/CloseDemo.vue'),
-          meta: { _componentName: 'CloseDemo' }
-        },
-        {
-          path: 'demo/iframe',
-          component: () => import('@/pages/IframeDemo.vue'),
-          meta: { _componentName: 'IframeDemo' }
-        },
-        {
-          path: 'settings',
-          component: () => import('@/pages/Settings.vue'),
-          meta: { _componentName: 'Settings' }
-        }
+        ...buildRoutesFromMenu(menuTree)
       ]
     },
     {

@@ -6,6 +6,8 @@ export interface MenuItem {
   children?: MenuItem[]
   target?: 'iframe'
   url?: string
+  /** 对应 src/pages/ 下的组件文件名（不含 .vue），用于动态生成路由 */
+  component?: string
 }
 
 export const menuTree: MenuItem[] = [
@@ -13,15 +15,16 @@ export const menuTree: MenuItem[] = [
     id: 'dashboard',
     name: '仪表板',
     path: '/dashboard',
-    icon: 'DashboardOutlined'
+    icon: 'DashboardOutlined',
+    component: 'Dashboard'
   },
   {
     id: 'user',
     name: '用户管理',
     icon: 'TeamOutlined',
     children: [
-      { id: 'user-list', name: '用户列表', path: '/user/list' },
-      { id: 'user-detail', name: '用户详情', path: '/user/detail' }
+      { id: 'user-list', name: '用户列表', path: '/user/list', component: 'UserList' },
+      { id: 'user-detail', name: '用户详情', path: '/user/detail', component: 'UserDetail' }
     ]
   },
   {
@@ -29,28 +32,30 @@ export const menuTree: MenuItem[] = [
     name: '订单管理',
     icon: 'ShoppingOutlined',
     children: [
-      { id: 'order-list', name: '订单列表', path: '/order/list' }
+      { id: 'order-list', name: '订单列表', path: '/order/list', component: 'OrderList' }
     ]
   },
   {
     id: 'products',
     name: '商品管理',
     path: '/products',
-    icon: 'ShopOutlined'
+    icon: 'ShopOutlined',
+    component: 'Products'
   },
   {
     id: 'demo',
     name: '功能演示',
     icon: 'ExperimentOutlined',
     children: [
-      { id: 'demo-guard', name: '关闭守卫', path: '/demo/guard' },
-      { id: 'demo-close', name: '程序化关闭', path: '/demo/close' },
+      { id: 'demo-guard', name: '关闭守卫', path: '/demo/guard', component: 'GuardDemo' },
+      { id: 'demo-close', name: '程序化关闭', path: '/demo/close', component: 'CloseDemo' },
       {
         id: 'demo-iframe',
         name: 'iframe 页面',
         path: '/demo/iframe',
         target: 'iframe',
-        url: '/iframe-demo.html'
+        url: '/iframe-demo.html',
+        component: 'IframeDemo'
       }
     ]
   },
@@ -58,7 +63,8 @@ export const menuTree: MenuItem[] = [
     id: 'settings',
     name: '系统设置',
     path: '/settings',
-    icon: 'SettingOutlined'
+    icon: 'SettingOutlined',
+    component: 'Settings'
   }
 ]
 

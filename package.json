@@ -1,0 +1,27 @@
+{
+  "name": "router-tabs-demo",
+  "version": "1.0.0",
+  "description": "中台多页签功能演示项目",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "ant-design-vue": "^4.2.6",
+    "@ant-design/icons-vue": "^7.0.1",
+    "vue": "^3.4.21",
+    "vue-router": "^4.3.0",
+    "vuedraggable": "^4.1.0",
+    "mitt": "^3.0.1",
+    "lodash-es": "^4.17.21"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.4",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.11",
+    "vue-tsc": "^2.0.14",
+    "@types/lodash-es": "^4.17.12",
+    "less": "^4.2.0"
+  }
+}

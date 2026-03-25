@@ -1,0 +1,66 @@
+:root {
+  --theme-color: #1677ff;
+  --border-color-base: #d9d9d9;
+  --font-color: rgba(0, 0, 0, 0.85);
+  --border-radius-base: 6px;
+  --sidebar-bg: #001529;
+  --header-bg: #ffffff;
+  --content-bg: #f0f2f5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  color: var(--font-color);
+}
+
+/* 覆盖 ant-design-vue 重置样式 */
+a {
+  color: var(--theme-color);
+}
+
+/* 全屏时隐藏头部和侧边栏 */
+body.is-full-screen .layout-header,
+body.is-full-screen .layout-sider {
+  display: none !important;
+}
+
+/* 代码块样式 */
+.code-block {
+  background: #f6f8fa;
+  border: 1px solid #e1e4e8;
+  border-radius: 6px;
+  padding: 16px;
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #24292e;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.code-block .kw {
+  color: #d73a49;
+}
+
+.code-block .fn {
+  color: #6f42c1;
+}
+
+.code-block .str {
+  color: #032f62;
+}
+
+.code-block .cm {
+  color: #6a737d;
+  font-style: italic;
+}

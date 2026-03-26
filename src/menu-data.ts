@@ -49,6 +49,7 @@ export const menuTree: MenuItem[] = [
     children: [
       { id: 'demo-guard', name: '关闭守卫', path: '/demo/guard', component: 'GuardDemo' },
       { id: 'demo-close', name: '程序化关闭', path: '/demo/close', component: 'CloseDemo' },
+      { id: 'demo-tab-title', name: '动态页签标题', path: '/demo/tab-title', component: 'TabTitleDemo' },
       {
         id: 'demo-iframe',
         name: 'iframe 页面',

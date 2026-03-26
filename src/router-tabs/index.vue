@@ -20,7 +20,7 @@
                 @click="tabChange(tab)"
                 @contextmenu.prevent="openContextMenu($event, tab)"
               >
-                <span class="tab-item-name">{{ tab.name }}</span>
+                <span class="tab-item-name">{{ getTabDisplayName(tab) }}</span>
                 <close-outlined class="tab-item-close" @click.stop="close(tab.path)" />
               </li>
             </template>
@@ -51,7 +51,7 @@
               >
                 <div class="tab-dropdown-item-name">
                   <file-outlined style="color: var(--theme-color); margin-right: 6px;" />
-                  {{ tab.name }}
+                  {{ getTabDisplayName(tab) }}
                 </div>
                 <close-outlined class="tab-dropdown-item-close" @click.stop="dropdown.close(tab)" />
               </div>

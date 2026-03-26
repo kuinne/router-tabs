@@ -43,6 +43,7 @@
         <a-menu-item key="/demo/guard">关闭守卫</a-menu-item>
         <a-menu-item key="/demo/close">程序化关闭</a-menu-item>
         <a-menu-item key="/demo/iframe">iframe 页面</a-menu-item>
+        <a-menu-item key="/demo/tab-title">动态页签标题</a-menu-item>
       </a-sub-menu>
 
       <a-menu-item key="/settings">

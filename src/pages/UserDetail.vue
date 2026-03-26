@@ -55,12 +55,16 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeftOutlined } from '@ant-design/icons-vue'
+import { useTabTitle } from '@/router-tabs/utils'
 
 defineOptions({ name: 'UserDetail' })
 
 const route = useRoute()
 const userId = computed(() => route.query.id || '1')
-const userName = computed(() => String(route.query.name || '张伟'))
+const userName = computed(() => String(route.query.name))
+// 设置页签标题
+const setTitle = useTabTitle()
+setTitle(computed(() => userName.value ? `${userName.value} - 用户详情` : ''))
 </script>
 
 <style scoped>

@@ -15,26 +15,26 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { findMenuPathByLeafPath, MenuItem } from '@/menu-data'
+import { findMenuPathByLeafPath } from '@/menu-data'
+import { titleMap } from '../utils/tab-title-store'
 
 defineProps<{ hidden?: boolean }>()
 
 const route = useRoute()
 const router = useRouter()
 
-const crumbList = ref<MenuItem[]>([])
-
-watch(
-  () => route.fullPath,
-  (fullPath) => {
-    setTimeout(() => {
-      crumbList.value = findMenuPathByLeafPath(fullPath)
-    })
-  },
-  { immediate: true }
-)
+// 用 computed 代替 watch + ref，titleMap 变化时自动重新计算
+const crumbList = computed(() => {
+  const list = findMenuPathByLeafPath(route.fullPath)
+  const customTitle = titleMap[route.path]
+  if (customTitle && list.length > 0) {
+    const last = list[list.length - 1]
+    return [...list.slice(0, -1), { ...last, name: customTitle }]
+  }
+  return list
+})
 
 const toHome = () => router.push('/')
 </script>

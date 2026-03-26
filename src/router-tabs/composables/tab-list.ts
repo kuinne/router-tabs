@@ -1,4 +1,4 @@
-import { ref, computed, reactive, watchEffect, onUnmounted, nextTick, ComputedRef, Ref } from 'vue'
+import { ref, computed, reactive, watchEffect, onUnmounted, nextTick, unref, ComputedRef, Ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { useRoute, RouteLocationNormalized, NavigationGuardNext } from 'vue-router'
 import { remove } from 'lodash-es'
@@ -22,6 +22,7 @@ import {
   Close,
   CloseEndStatus
 } from '../utils'
+import { titleMap, clearCustomTitle } from '../utils/tab-title-store'
 import tabDropdownInit, { TabDropdownParams } from './tab-dropdown'
 import tabScrollInit, { TabScrollParams } from './tab-scroll'
 import tabDragInit, { TabDragParams } from './tab-drag'
@@ -47,6 +48,7 @@ export interface TabListParams extends TabScrollParams, Pick<TabDragParams, 'dra
   tabRefreshKey: Record<string, number>
   keepAliveExclude: Ref<string[]>
   dropdown: TabDropdownParams
+  getTabDisplayName: (tab: Tab) => string
 }
 
 function eventBusInit(closeAll: TabListParams['closeAll']) {
@@ -85,6 +87,7 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
   // 多页签模式下，从 sessionStorage 恢复上次的 tab 列表
   if (multi.value) {
     tabs.push(...getCacheTabs())
+    console.log('tabs', JSON.parse(JSON.stringify(tabs)));
   }
 
   const findTabByPath = (path: string): Tab | undefined => tabs.find(tab => tab.path === path)
@@ -144,6 +147,7 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
       }
 
       tabs.splice(index, 1)
+      clearCustomTitle(path)
       emitter.emit(TAB_CLOSE_END, path)
       addExclude(path)
       runEnd(0)
@@ -189,6 +193,7 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
       emitter.emit(TAB_CLOSE_ALL_END, eventID)
       router.push(DEFAULT_HOME_PATH)
       tabPathList.forEach(addExclude)
+      tabPathList.forEach(clearCustomTitle)
     })
   }
 
@@ -203,6 +208,7 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
       remove(tabs, tab)
     }).then(() => {
       otherTabPathList.forEach(addExclude)
+      otherTabPathList.forEach(clearCustomTitle)
     })
   }
 
@@ -214,6 +220,7 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
       remove(tabs, closedTab)
     }).then(() => {
       otherTabPathList.forEach(addExclude)
+      otherTabPathList.forEach(clearCustomTitle)
       if (tabActive.value !== targetTab.path) {
         router.push(targetTab.fullPath)
       }
@@ -276,6 +283,7 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
 
     const { path, fullPath, meta } = to
     const tab = findTabByPath(path)
+    console.log('routeWatch', to, tab);
 
     if (!tab) {
       if (tabs.length >= TAB_MAX_LENGTH) {
@@ -309,6 +317,9 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
     stopRouterBeforeEach()
   })
 
+  // 动态获取 tab 的显示名：优先取 titleMap 中的自定义标题，否则回退到菜单名
+  const getTabDisplayName = (tab: Tab): string => titleMap[tab.path] || unref(tab.name)
+
   const dropdown = tabDropdownInit({ tabs, tabChange, close })
   const drag = tabDragInit()
   const scroll = tabScrollInit(multi, tabActive, drag)
@@ -329,6 +340,7 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
     refresh,
     tabRefreshKey,
     keepAliveExclude,
+    getTabDisplayName,
     dropdown,
     ...contextMenu,
     ...drag,

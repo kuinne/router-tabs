@@ -44,7 +44,7 @@ export function getCacheTabs(): CachedTab[] {
 
   return fullPathList.map(fullPath => ({
     name: getTabName(fullPath),
-    path: isPathname(fullPath) ? fullPath : getPathname(fullPath),
+    path: getPathname(fullPath),
     fullPath
   }))
 }

@@ -16,12 +16,13 @@
             <template #item="{ element: tab }">
               <li
                 :key="tab.path"
-                :class="['tab-item', { active: tab.path === tabActive }]"
+                :class="['tab-item', { active: tab.path === tabActive, 'tab-item--fixed': tab.fixed }]"
                 @click="tabChange(tab)"
                 @contextmenu.prevent="openContextMenu($event, tab)"
               >
+                <pushpin-outlined v-if="tab.fixed" class="tab-item-pin" />
                 <span class="tab-item-name">{{ getTabDisplayName(tab) }}</span>
-                <close-outlined class="tab-item-close" @click.stop="close(tab.path)" />
+                <close-outlined v-if="!tab.fixed" class="tab-item-close" @click.stop="close(tab.path)" />
               </li>
             </template>
           </draggable>
@@ -53,7 +54,8 @@
                   <file-outlined style="color: var(--theme-color); margin-right: 6px;" />
                   {{ getTabDisplayName(tab) }}
                 </div>
-                <close-outlined class="tab-dropdown-item-close" @click.stop="dropdown.close(tab)" />
+                <pushpin-outlined v-if="tab.fixed" class="tab-dropdown-item-pin" />
+                <close-outlined v-else class="tab-dropdown-item-close" @click.stop="dropdown.close(tab)" />
               </div>
             </div>
           </template>
@@ -64,10 +66,10 @@
           title="确定关闭全部标签页吗？"
           ok-text="确定"
           cancel-text="取消"
-          :disabled="!tabs.length"
+          :disabled="tabs.every(t => t.fixed)"
           @confirm="closeAll()"
         >
-          <button class="tab-action-item" :disabled="!tabs.length" title="关闭全部">
+          <button class="tab-action-item" :disabled="tabs.every(t => t.fixed)" title="关闭全部">
             <close-circle-outlined />
           </button>
         </a-popconfirm>
@@ -75,7 +77,7 @@
         <!-- 关闭其他页签 -->
         <button
           class="tab-action-item"
-          :disabled="tabs.length <= 1"
+          :disabled="tabs.filter(t => !t.fixed).length <= (isTabFixed(tabActive) ? 0 : 1)"
           title="关闭其他"
           @click="closeOther"
         >
@@ -99,14 +101,18 @@
           <span>刷新</span>
         </li>
         <li class="tab-context-menu-divider" />
-        <li class="tab-context-menu-item" @click="handleContextClose">
+        <li
+          class="tab-context-menu-item"
+          :class="{ disabled: isContextTabFixed }"
+          @click="!isContextTabFixed && handleContextClose()"
+        >
           <close-outlined />
           <span>关闭当前</span>
         </li>
         <li
           class="tab-context-menu-item"
-          :class="{ disabled: tabs.length <= 1 }"
-          @click="tabs.length > 1 && handleContextCloseOther()"
+          :class="{ disabled: tabs.filter(t => !t.fixed).length <= (contextMenu.tab && !isContextTabFixed ? 1 : 0) }"
+          @click="tabs.filter(t => !t.fixed).length > (contextMenu.tab && !isContextTabFixed ? 1 : 0) && handleContextCloseOther()"
         >
           <minus-circle-outlined />
           <span>关闭其他</span>
@@ -160,7 +166,8 @@ import {
   MinusCircleOutlined,
   FullscreenOutlined,
   FullscreenExitOutlined,
-  ReloadOutlined
+  ReloadOutlined,
+  PushpinOutlined
 } from '@ant-design/icons-vue'
 import Crumb from './components/Crumb.vue'
 import Frame from './Frame.vue'
@@ -188,7 +195,8 @@ export default defineComponent({
     MinusCircleOutlined,
     FullscreenOutlined,
     FullscreenExitOutlined,
-    ReloadOutlined
+    ReloadOutlined,
+    PushpinOutlined
   },
   props: {
     multi: { type: Boolean, default: true },
@@ -309,6 +317,18 @@ export default defineComponent({
   background: rgba(0, 0, 0, 0.08);
 }
 
+.tab-item--fixed {
+  padding: 0 14px;
+}
+
+.tab-item-pin {
+  font-size: 11px;
+  color: var(--theme-color);
+  margin-right: 5px;
+  opacity: 0.75;
+  transform: rotate(45deg);
+}
+
 /* 滚动按钮 */
 .tab-scroll-btn {
   width: 28px;
@@ -418,6 +438,14 @@ export default defineComponent({
 .tab-dropdown-item-close:hover {
   color: rgba(0, 0, 0, 0.65);
   background: rgba(0, 0, 0, 0.06);
+}
+
+.tab-dropdown-item-pin {
+  font-size: 11px;
+  color: var(--theme-color);
+  opacity: 0.6;
+  flex-shrink: 0;
+  transform: rotate(45deg);
 }
 
 /* 内容区 */

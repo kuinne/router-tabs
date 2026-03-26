@@ -5,6 +5,7 @@ import { remove } from 'lodash-es'
 import router from '@/router'
 import emitter from '@/event-bus'
 import {
+  getRoute,
   getRouteComponentName,
   getTabName,
   runBeforeTabClose,
@@ -32,6 +33,7 @@ export interface Tab {
   name: ComputedRef<string> | string
   path: string
   fullPath: string
+  fixed?: boolean
 }
 
 export interface TabListParams extends TabScrollParams, Pick<TabDragParams, 'dragRef' | 'dragStart' | 'dragEnd'>, TabContextMenuParams {
@@ -49,6 +51,7 @@ export interface TabListParams extends TabScrollParams, Pick<TabDragParams, 'dra
   keepAliveExclude: Ref<string[]>
   dropdown: TabDropdownParams
   getTabDisplayName: (tab: Tab) => string
+  isTabFixed: (path: string) => boolean
 }
 
 function eventBusInit(closeAll: TabListParams['closeAll']) {
@@ -59,6 +62,9 @@ function eventBusInit(closeAll: TabListParams['closeAll']) {
 
 export default function tabListInit(multi: Ref<boolean>): TabListParams {
   const notAddTabPath = [...NOT_ADD_TAB_PATH]
+
+  // 根据路由 meta._affix 判断是否为固定页签
+  const isTabFixed = (path: string): boolean => !!getRoute(path)?.meta?._affix
 
   // keep-alive exclude 属性，用于清除已关闭页面的缓存
   const keepAliveExclude: Ref<string[]> = ref([])
@@ -84,10 +90,21 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
   const tabActive = computed(() => route.path)
   const tabs: Tab[] = reactive([])
 
-  // 多页签模式下，从 sessionStorage 恢复上次的 tab 列表
+  // 收集所有声明了 affix 的路由，构建固定页签（始终排在最前面）
+  const affixRoutes = router.getRoutes().filter(r => r.meta?._affix && r.path && !notAddTabPath.includes(r.path))
+  const affixTabs: Tab[] = affixRoutes.map(r => ({
+    name: getTabName(r.path),
+    path: r.path,
+    fullPath: r.path,
+    fixed: true
+  }))
+
   if (multi.value) {
-    tabs.push(...getCacheTabs())
-    console.log('tabs', JSON.parse(JSON.stringify(tabs)));
+    // 从 sessionStorage 恢复非固定页签（固定页签始终重新生成，避免状态残留）
+    const cachedNonAffix = getCacheTabs().filter(t => !isTabFixed(t.path))
+    tabs.push(...affixTabs, ...cachedNonAffix)
+  } else {
+    tabs.push(...affixTabs)
   }
 
   const findTabByPath = (path: string): Tab | undefined => tabs.find(tab => tab.path === path)
@@ -97,7 +114,8 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
     const tab: Tab = {
       name: getTabName(fullPath),
       path,
-      fullPath
+      fullPath,
+      fixed: isTabFixed(path)
     }
     if (typeof index === 'number') {
       tabs.splice(index, 0, tab)
@@ -134,6 +152,11 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
     }
 
     if (index === -1) {
+      runEnd(1)
+      return
+    }
+
+    if (isTabFixed(path)) {
       runEnd(1)
       return
     }
@@ -186,20 +209,21 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
     })
 
   const closeAll = (eventID?: symbol) => {
-    const tabPathList = tabs.map(({ path }) => path)
-    closeBatch([...tabs]).then(() => {
-      // 清空 tabs 数组
-      tabs.splice(0, tabs.length)
+    const closableTabs = tabs.filter(tab => !isTabFixed(tab.path))
+    const closablePathList = closableTabs.map(({ path }) => path)
+    closeBatch([...closableTabs]).then(() => {
+      remove(tabs, tab => !isTabFixed(tab.path))
       emitter.emit(TAB_CLOSE_ALL_END, eventID)
-      router.push(DEFAULT_HOME_PATH)
-      tabPathList.forEach(addExclude)
-      tabPathList.forEach(clearCustomTitle)
+      const fixedTab = tabs[0]
+      router.push(fixedTab ? fixedTab.fullPath : DEFAULT_HOME_PATH)
+      closablePathList.forEach(addExclude)
+      closablePathList.forEach(clearCustomTitle)
     })
   }
 
   const closeOther = () => {
     const currentTab = findTabByPath(tabActive.value) as Tab
-    const otherTabList = [...tabs]
+    const otherTabList = tabs.filter(tab => !isTabFixed(tab.path))
     if (currentTab) remove(otherTabList, currentTab)
 
     const otherTabPathList = otherTabList.map(({ path }) => path)
@@ -213,7 +237,7 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
   }
 
   const closeOtherByTab = (targetTab: Tab) => {
-    const otherTabList = tabs.filter(t => t !== targetTab)
+    const otherTabList = tabs.filter(t => t !== targetTab && !isTabFixed(t.path))
     const otherTabPathList = otherTabList.map(({ path }) => path)
 
     return closeBatch([...otherTabList], closedTab => {
@@ -283,7 +307,6 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
 
     const { path, fullPath, meta } = to
     const tab = findTabByPath(path)
-    console.log('routeWatch', to, tab);
 
     if (!tab) {
       if (tabs.length >= TAB_MAX_LENGTH) {
@@ -320,10 +343,10 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
   // 动态获取 tab 的显示名：优先取 titleMap 中的自定义标题，否则回退到菜单名
   const getTabDisplayName = (tab: Tab): string => titleMap[tab.path] || unref(tab.name)
 
-  const dropdown = tabDropdownInit({ tabs, tabChange, close })
+  const dropdown = tabDropdownInit({ tabs, tabChange, close, isTabFixed })
   const drag = tabDragInit()
   const scroll = tabScrollInit(multi, tabActive, drag)
-  const contextMenu = tabContextMenuInit({ close, closeOtherByTab, refresh })
+  const contextMenu = tabContextMenuInit({ close, closeOtherByTab, refresh, isTabFixed })
 
   eventBusInit(closeAll)
 
@@ -341,6 +364,7 @@ export default function tabListInit(multi: Ref<boolean>): TabListParams {
     tabRefreshKey,
     keepAliveExclude,
     getTabDisplayName,
+    isTabFixed,
     dropdown,
     ...contextMenu,
     ...drag,

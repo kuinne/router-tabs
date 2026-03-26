@@ -8,6 +8,8 @@ export interface MenuItem {
   url?: string
   /** 对应 src/pages/ 下的组件文件名（不含 .vue），用于动态生成路由 */
   component?: string
+  /** 固定页签：为 true 时该页签不可被关闭，且应用启动时自动打开 */
+  affix?: boolean
 }
 
 export const menuTree: MenuItem[] = [
@@ -16,7 +18,8 @@ export const menuTree: MenuItem[] = [
     name: '仪表板',
     path: '/dashboard',
     icon: 'DashboardOutlined',
-    component: 'Dashboard'
+    component: 'Dashboard',
+    affix: true
   },
   {
     id: 'user',
@@ -50,6 +53,7 @@ export const menuTree: MenuItem[] = [
       { id: 'demo-guard', name: '关闭守卫', path: '/demo/guard', component: 'GuardDemo' },
       { id: 'demo-close', name: '程序化关闭', path: '/demo/close', component: 'CloseDemo' },
       { id: 'demo-tab-title', name: '动态页签标题', path: '/demo/tab-title', component: 'TabTitleDemo' },
+      { id: 'demo-fixed-tab', name: '固定页签', path: '/demo/fixed-tab', component: 'FixedTabDemo' },
       {
         id: 'demo-iframe',
         name: 'iframe 页面',

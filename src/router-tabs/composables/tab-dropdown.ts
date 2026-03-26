@@ -11,9 +11,10 @@ interface TabDropdownInitParams {
   tabs: Tab[]
   tabChange: (tab: Tab) => void
   close: (path: string) => void
+  isTabFixed: (path: string) => boolean
 }
 
-const tabDropdownInit = ({ tabs, tabChange, close: tabClose }: TabDropdownInitParams): TabDropdownParams => {
+const tabDropdownInit = ({ tabs, tabChange, close: tabClose, isTabFixed }: TabDropdownInitParams): TabDropdownParams => {
   const visible = ref(false)
 
   const open = (tab: Tab) => {
@@ -22,6 +23,7 @@ const tabDropdownInit = ({ tabs, tabChange, close: tabClose }: TabDropdownInitPa
   }
 
   const close = (tab: Tab) => {
+    if (isTabFixed(tab.path)) return
     const index = tabs.findIndex(item => item === tab)
     if (index === tabs.length - 1) {
       visible.value = false

@@ -4,11 +4,11 @@ export const TAB_MAX_LENGTH = 20
 // 最多可缓存页面数量（比 tab 多 1，使首页缓存不占 tab 额度）
 export const CACHE_MAX_LENGTH = TAB_MAX_LENGTH + 1
 
-// 默认首页路径（不添加页签）
-export const DEFAULT_HOME_PATH = '/'
+// 默认首页路径
+export const DEFAULT_HOME_PATH = '/dashboard'
 
 // 无需添加 tab 的 path 列表
-export const NOT_ADD_TAB_PATH: string[] = [DEFAULT_HOME_PATH]
+export const NOT_ADD_TAB_PATH: string[] = ['/']
 
 // 默认 tab 名称（找不到菜单时使用）
 export const DEFAULT_TAB_NAME = 'Not Found'

@@ -16,7 +16,7 @@ function buildRoutesFromMenu(items: MenuItem[]): RouteRecordRaw[] {
       routes.push({
         path: item.path.replace(/^\//, ''),
         component: getPageComponent(item.component),
-        meta: { _componentName: item.component }
+        meta: { _componentName: item.component, _affix: item.affix ?? false }
       })
     }
     if (item.children) {
@@ -35,8 +35,7 @@ const router = createRouter({
       children: [
         {
           path: '',
-          component: () => import('@/pages/Home.vue'),
-          meta: { _componentName: 'Home' }
+          redirect: '/dashboard'
         },
         ...buildRoutesFromMenu(menuTree)
       ]

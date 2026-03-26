@@ -1,4 +1,4 @@
-import { reactive } from 'vue'
+import { reactive, computed } from 'vue'
 import type { Tab } from './tab-list'
 
 export interface ContextMenuState {
@@ -15,18 +15,21 @@ export interface TabContextMenuParams {
   handleContextRefresh: () => void
   handleContextClose: () => void
   handleContextCloseOther: () => void
+  isContextTabFixed: boolean
 }
 
 interface TabContextMenuInitParams {
   close: (path: string) => void
   closeOtherByTab: (tab: Tab) => void
   refresh: (tab: Tab) => Promise<void>
+  isTabFixed: (path: string) => boolean
 }
 
 const tabContextMenuInit = ({
   close,
   closeOtherByTab,
-  refresh
+  refresh,
+  isTabFixed
 }: TabContextMenuInitParams): TabContextMenuParams => {
   const contextMenu = reactive<ContextMenuState>({
     visible: false,
@@ -52,7 +55,7 @@ const tabContextMenuInit = ({
   }
 
   const handleContextClose = () => {
-    if (contextMenu.tab) close(contextMenu.tab.path)
+    if (contextMenu.tab && !isTabFixed(contextMenu.tab.path)) close(contextMenu.tab.path)
     hideContextMenu()
   }
 
@@ -61,13 +64,16 @@ const tabContextMenuInit = ({
     hideContextMenu()
   }
 
+  const isContextTabFixed = computed(() => !!(contextMenu.tab && isTabFixed(contextMenu.tab.path)))
+
   return {
     contextMenu,
     openContextMenu,
     hideContextMenu,
     handleContextRefresh,
     handleContextClose,
-    handleContextCloseOther
+    handleContextCloseOther,
+    isContextTabFixed: isContextTabFixed as unknown as boolean
   }
 }
 
